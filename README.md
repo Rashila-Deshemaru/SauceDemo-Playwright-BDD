@@ -1,4 +1,3 @@
-
 # SauceDemo Playwright BDD Automation Framework
 
 UI test automation framework for [SauceDemo](https://www.saucedemo.com/) using C#, Microsoft Playwright, Reqnroll BDD and NUnit.
@@ -38,6 +37,7 @@ SauceDemo.Tests/
 │   ├── Hooks.cs
 │   └── PlaywrightContext.cs
 ├── .gitignore
+├── reqnroll.json
 ├── README.md
 └── SauceDemo.Tests.csproj
 ```
@@ -124,30 +124,34 @@ dotnet test --filter "Name~CompleteASuccessfulPurchase"
 - Successful login
 - Invalid credentials
 - Required-field validation
-- Login page validation
+- Login form validation
 
 ### Inventory
 - Inventory page validation
-- Product details
-- Product sorting
-- Add and remove products
-- Multiple product operations
+- Validation of all product details, including names, descriptions, prices and images
+- Product sorting (A–Z, Z–A, price low-to-high and high-to-low)
+- Add and remove individual products
+- Add and remove multiple products
+- Product menu validation
+- Direct inventory page access without authentication
 
 ### Cart
 - Cart page validation
 - Product details in cart
-- Multiple products
+- Single and multiple product handling
 - Remove products
 - Continue shopping
 - Checkout navigation
 
 ### Checkout
 - Checkout information validation
-- Order overview
-- Order summary
+- Order overview and product validation
+- Order summary validation
+- Item total, tax and final total calculation
 - Empty-cart checkout behaviour
 - Successful order completion
 - Navigation and cancellation
+- Order confirmation PDF download and validation
 
 ### End-to-End
 - Successful purchase journey
@@ -156,6 +160,7 @@ dotnet test --filter "Name~CompleteASuccessfulPurchase"
 - Sorting before product selection
 - Checkout validation and recovery
 - Successful order confirmation
+- Order confirmation PDF download
 
 ## Framework Design
 
@@ -165,8 +170,21 @@ The framework follows the Page Object Model (POM).
 - **Pages:** Page classes containing locators and reusable UI actions.
 - **StepDefinitions:** Connect Gherkin steps to page methods.
 - **Support:** Browser setup, teardown and shared Playwright context.
+- **reqnroll.json:** Configures Reqnroll test execution and HTML reporting.
 
 Each scenario uses a fresh browser context through the Reqnroll hooks.
+
+### HTML Test Reporting
+
+The framework uses Reqnroll's HTML formatter to generate an execution report.
+
+The report provides details of test execution, including scenario results and step-level outcomes.
+
+The report output is configured in `reqnroll.json` and generated as:
+
+```text
+reqnroll-report.html
+```
 
 ## Application Under Test
 

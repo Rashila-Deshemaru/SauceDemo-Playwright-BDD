@@ -1,23 +1,34 @@
 
 Feature: SauceDemo Inventory
 
-  @inventory
+  # 1. Page verification
+  @inventory @positive @smoke
   Scenario: Verify inventory page is displayed
     Given I am logged in as "standard_user" with password "secret_sauce"
     Then the inventory page should be displayed
 
-  @inventory
+  # 2. UI verification
+  @inventory @positive @regression
   Scenario: Verify all products are displayed
     Given I am logged in as "standard_user" with password "secret_sauce"
     Then the inventory should display 6 products
 
-  @inventory
+  @inventory @positive @regression
   Scenario: Verify details of all inventory products
     Given I am logged in as "standard_user" with password "secret_sauce"
     When I retrieve all inventory product details
     Then all products should have a name, description, price and image
 
-  @inventory
+  @inventory @positive @regression
+  Scenario: Verify inventory menu options and close functionality
+    Given I am logged in as "standard_user" with password "secret_sauce"
+    When I open the inventory menu
+    Then the inventory menu should display the standard options
+    When I close the inventory menu
+    Then the inventory menu should be closed
+
+  # 3. Sorting
+  @inventory @positive @regression
   Scenario Outline: Sort products by different criteria
     Given I am logged in as "standard_user" with password "secret_sauce"
     When I sort products by "<sortOption>"
@@ -30,7 +41,8 @@ Feature: SauceDemo Inventory
       | Price (low to high) |
       | Price (high to low) |
 
-  @inventory @cart
+  # 4. Individual product actions
+  @inventory @positive @regression
   Scenario Outline: Add individual products to the cart
     Given I am logged in as "<username>" with password "<password>"
     When I add "<productName>" to the cart
@@ -42,7 +54,7 @@ Feature: SauceDemo Inventory
       | standard_user | secret_sauce | Sauce Labs Bike Light   | 1                 |
       | standard_user | secret_sauce | Sauce Labs Bolt T-Shirt | 1                 |
 
-  @inventory @cart
+  @inventory @positive @regression
   Scenario Outline: Remove individual products from the cart
     Given I am logged in as "<username>" with password "<password>"
     When I add "<productName>" to the cart
@@ -55,7 +67,7 @@ Feature: SauceDemo Inventory
       | standard_user | secret_sauce | Sauce Labs Bike Light   |
       | standard_user | secret_sauce | Sauce Labs Bolt T-Shirt |
 
-  @inventory @cart
+  @inventory @positive @regression
   Scenario: Add multiple products to the cart
     Given I am logged in as "standard_user" with password "secret_sauce"
     When I add multiple products to the cart
@@ -65,7 +77,7 @@ Feature: SauceDemo Inventory
       | Sauce Labs Bolt T-Shirt |
     Then the cart badge should display "3"
 
-  @inventory @cart
+  @inventory @positive @regression
   Scenario: Remove multiple products from the cart
     Given I am logged in as "standard_user" with password "secret_sauce"
     When I add multiple products to the cart
@@ -80,10 +92,18 @@ Feature: SauceDemo Inventory
       | Sauce Labs Bolt T-Shirt |
     Then the cart badge should not be displayed
 
-  @inventory @cart
+  @inventory @positive @regression
   Scenario: Add and remove a single product from the cart
     Given I am logged in as "standard_user" with password "secret_sauce"
     When I add "Sauce Labs Backpack" to the cart
     Then the cart badge should display "1"
     When I remove "Sauce Labs Backpack" from the cart
     Then the cart badge should not be displayed
+
+  # 5. Negative access validation
+  @inventory @negative @regression
+  Scenario: Prevent unauthenticated access to inventory page
+    Given I am not logged in
+    When I navigate directly to the inventory page
+    Then I should be redirected to the login page
+    And the login page should be displayed

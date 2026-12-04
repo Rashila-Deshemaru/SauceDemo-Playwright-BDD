@@ -1,24 +1,35 @@
-
 using Microsoft.Playwright;
 
 namespace SauceDemo.Tests.Pages;
 
 public class LoginPage : BasePage
 {
+    // Initializes the login page with the browser page provided by the scenario.
     public LoginPage(IPage page) : base(page)
     {
     }
 
-    private ILocator UsernameInput => Page.Locator("#user-name");
-    private ILocator PasswordInput => Page.Locator("#password");
-    private ILocator LoginButton => Page.Locator("#login-button");
+    // Locators for the login form elements and error message.
+    private ILocator UsernameInput => Page.GetByPlaceholder("Username");
+    private ILocator PasswordInput => Page.GetByPlaceholder("Password");
+    private ILocator LoginButton => Page.GetByRole(AriaRole.Button, new() { Name = "Login" });
     private ILocator ErrorMessage => Page.Locator("[data-test='error']");
 
+    // Opens the SauceDemo application login page.
     public async Task NavigateAsync()
     {
-        await Page.GotoAsync("https://www.saucedemo.com/");
+        try
+        {
+            await Page.GotoAsync("https://www.saucedemo.com/");
+        }
+        catch (TimeoutException ex)
+        {
+            throw new InvalidOperationException(
+                "The SauceDemo login page did not load within the expected time.", ex);
+        }
     }
 
+    // Enters the supplied credentials and submits the login form.
     public async Task LoginAsync(string username, string password)
     {
         await UsernameInput.FillAsync(username);
@@ -26,11 +37,13 @@ public class LoginPage : BasePage
         await LoginButton.ClickAsync();
     }
 
+    // Returns the current browser page title for title verification.
     public async Task<string> GetPageTitleAsync()
     {
         return await Page.TitleAsync();
     }
 
+    // Checks that all three essential login form elements are visible.
     public async Task<bool> IsLoginFormDisplayedAsync()
     {
         return await UsernameInput.IsVisibleAsync()
@@ -38,16 +51,19 @@ public class LoginPage : BasePage
             && await LoginButton.IsVisibleAsync();
     }
 
+    // Returns the text displayed in the login error message.
     public async Task<string> GetErrorMessageAsync()
     {
         return await ErrorMessage.InnerTextAsync();
     }
 
+    // Checks whether the login error message is currently visible.
     public async Task<bool> IsErrorMessageVisibleAsync()
     {
         return await ErrorMessage.IsVisibleAsync();
     }
 
+    // Returns the current URL to verify navigation and redirects.
     public async Task<string> GetCurrentUrlAsync()
     {
         return Page.Url;

@@ -1,34 +1,23 @@
-
 using Microsoft.Playwright;
 
 namespace SauceDemo.Tests.Pages;
 
 public class CartPage : BasePage
 {
+    // Initializes the cart page with the active browser page.
     public CartPage(IPage page) : base(page)
     {
     }
 
-    // Locators
-    private ILocator ShoppingCartIcon =>
-        Page.Locator(".shopping_cart_link");
+   //locators for the cart page elements
+    private ILocator ShoppingCartIcon => Page.Locator(".shopping_cart_link");
+    private ILocator PageTitle => Page.Locator(".title");
+    private ILocator CartContainer => Page.Locator(".cart_list");
+    private ILocator CartItems => Page.Locator(".cart_item");
+    private ILocator ContinueShoppingButton => Page.Locator("[data-test='continue-shopping']");
+    private ILocator CheckoutButton => Page.GetByRole(AriaRole.Button, new() { Name = "Checkout" });
 
-    private ILocator PageTitle =>
-        Page.Locator(".title");
-
-    private ILocator CartContainer =>
-        Page.Locator(".cart_list");
-
-    private ILocator CartItems =>
-        Page.Locator(".cart_item");
-
-    private ILocator ContinueShoppingButton =>
-        Page.Locator("[data-test='continue-shopping']");
-
-    private ILocator CheckoutButton =>
-        Page.Locator("[data-test='checkout']");
-
-    // Navigate to cart
+    // Opens the shopping cart and waits for the cart URL and contents to load.
     public async Task OpenCartAsync()
     {
         await ShoppingCartIcon.ClickAsync();
@@ -48,7 +37,7 @@ public class CartPage : BasePage
             });
     }
 
-    // Wait for cart page
+    // Waits until the cart page heading and cart contents are visible before performing cart operations.
     public async Task WaitForCartPageAsync()
     {
         await PageTitle.WaitForAsync(
@@ -66,27 +55,28 @@ public class CartPage : BasePage
             });
     }
 
-    // Cart page validation
+    // Waits for the cart page and returns its heading text.
     public async Task<string> GetPageTitleAsync()
     {
         await WaitForCartPageAsync();
         return await PageTitle.InnerTextAsync();
     }
 
+    // Checks whether the cart contents container is displayed.
     public async Task<bool> IsCartDisplayedAsync()
     {
         await WaitForCartPageAsync();
         return await CartContainer.IsVisibleAsync();
     }
 
-    // Cart product count
+    // Returns the number of product entries currently present in the cart.
     public async Task<int> GetCartProductCountAsync()
     {
         await WaitForCartPageAsync();
         return await CartItems.CountAsync();
     }
 
-    // Get all cart product names
+    // Returns the names of all products currently displayed in the cart.
     public async Task<IReadOnlyList<string>> GetCartProductNamesAsync()
     {
         await WaitForCartPageAsync();
@@ -96,10 +86,11 @@ public class CartPage : BasePage
             .AllInnerTextsAsync();
     }
 
-    // Get details of a cart product
-    public async Task<CartProductDetails> GetProductDetailsAsync(
-        string productName)
+    // Collects the name, description, price, and quantity of a specific product in the cart.
+    public async Task<CartProductDetails> GetProductDetailsAsync(string productName)
     {
+        await WaitForCartPageAsync();
+
         var product = GetCartProductContainer(productName);
 
         return new CartProductDetails
@@ -111,7 +102,7 @@ public class CartPage : BasePage
         };
     }
 
-    // Find a product in the cart
+    // Finds a cart product by matching its exact visible name within the cart item collection.
     private ILocator GetCartProductContainer(string productName)
     {
         return CartItems.Filter(
@@ -126,7 +117,7 @@ public class CartPage : BasePage
             });
     }
 
-    // Remove one product
+    // Finds the requested cart product and clicks its Remove button using its accessible role.
     public async Task RemoveProductAsync(string productName)
     {
         var product = GetCartProductContainer(productName);
@@ -140,7 +131,7 @@ public class CartPage : BasePage
             }).ClickAsync();
     }
 
-    // Continue shopping
+    // Returns to the inventory page and waits for the expected URL after clicking Continue Shopping.
     public async Task ContinueShoppingAsync()
     {
         await ContinueShoppingButton.ClickAsync();
@@ -153,23 +144,31 @@ public class CartPage : BasePage
             });
     }
 
-    // Checkout button
+    // Checks whether the Checkout button is visible on the cart page.
     public async Task<bool> IsCheckoutButtonDisplayedAsync()
     {
         return await CheckoutButton.IsVisibleAsync();
     }
 
+    // Checks whether the Checkout button is enabled and can be clicked.
     public async Task<bool> IsCheckoutButtonEnabledAsync()
     {
         return await CheckoutButton.IsEnabledAsync();
     }
 }
 
-// Cart product model
+// Holds the details of an individual product displayed in the shopping cart.
 public class CartProductDetails
 {
+    // Stores the product's displayed name.
     public string Name { get; set; } = string.Empty;
+
+    // Stores the product's displayed description.
     public string Description { get; set; } = string.Empty;
+
+    // Stores the product's displayed price.
     public string Price { get; set; } = string.Empty;
+
+    // Stores the quantity of the product in the cart.
     public string Quantity { get; set; } = string.Empty;
 }

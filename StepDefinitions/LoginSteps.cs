@@ -1,5 +1,6 @@
 
 using NUnit.Framework;
+using Reqnroll;
 using SauceDemo.Tests.Pages;
 using SauceDemo.Tests.Support;
 
@@ -10,11 +11,13 @@ public sealed class SauceDemoLoginSteps
 {
     private readonly PlaywrightContext _playwrightContext;
 
+    // Receives the scenario browser context so login steps can access the shared page.
     public SauceDemoLoginSteps(PlaywrightContext playwrightContext)
     {
         _playwrightContext = playwrightContext;
     }
 
+    // Creates the login page object using the active scenario page.
     private LoginPage LoginPage =>
         new(_playwrightContext.Page
             ?? throw new InvalidOperationException("Browser page has not been initialized."));
@@ -23,6 +26,13 @@ public sealed class SauceDemoLoginSteps
     public async Task GivenIOpenTheSauceDemoLoginPage()
     {
         await LoginPage.NavigateAsync();
+    }
+
+    [Given("I am logged in as {string} with password {string}")]
+    public async Task GivenIAmLoggedInAsWithPassword(string username, string password)
+    {
+        await LoginPage.NavigateAsync();
+        await LoginPage.LoginAsync(username, password);
     }
 
     [Then("the page title should be {string}")]
@@ -43,9 +53,7 @@ public sealed class SauceDemoLoginSteps
     }
 
     [When("I login with username {string} and password {string}")]
-    public async Task WhenILoginWithUsernameAndPassword(
-        string username,
-        string password)
+    public async Task WhenILoginWithUsernameAndPassword(string username, string password)
     {
         await LoginPage.LoginAsync(username, password);
     }
@@ -67,14 +75,5 @@ public sealed class SauceDemoLoginSteps
             currentUrl,
             Does.Contain("/inventory.html"),
             "User should be redirected to the inventory page after successful login.");
-    }
-
-    [Given("I am logged in as {string} with password {string}")]
-    public async Task GivenIAmLoggedInAsWithPassword(
-        string username,
-        string password)
-    {
-        await LoginPage.NavigateAsync();
-        await LoginPage.LoginAsync(username, password);
     }
 }

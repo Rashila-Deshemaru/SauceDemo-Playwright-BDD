@@ -1,24 +1,26 @@
-
 using Microsoft.Playwright;
-using System.Globalization;
 
 namespace SauceDemo.Tests.Pages;
 
 public class InventoryPage : BasePage
 {
+    // Initializes the inventory page with the active browser page.
     public InventoryPage(IPage page) : base(page)
     {
     }
 
-    // Locators
+    // Locators for the inventory page elements
     private ILocator PageTitle => Page.Locator(".title");
     private ILocator InventoryContainer => Page.Locator(".inventory_list");
     private ILocator ProductItems => Page.Locator(".inventory_item");
-    private ILocator SortDropdown =>
-        Page.Locator("[data-test='product-sort-container']");
+    private ILocator SortDropdown => Page.Locator("[data-test='product-sort-container']");
     private ILocator CartBadge => Page.Locator(".shopping_cart_badge");
+    private ILocator MenuButton => Page.GetByRole(AriaRole.Button, new() { Name = "Open Menu" });
+    private ILocator MenuContainer => Page.Locator(".bm-menu");
+    private ILocator MenuCloseButton => Page.GetByRole(AriaRole.Button, new() { Name = "Close Menu" });
+    private ILocator MenuOptions => Page.Locator(".bm-item-list a");
 
-    // Wait for inventory products to load
+    // Waits until the inventory container and at least one product are visible before interacting with them.
     public async Task WaitForInventoryToLoadAsync()
     {
         await InventoryContainer.WaitForAsync(
@@ -36,25 +38,33 @@ public class InventoryPage : BasePage
             });
     }
 
-    // Inventory page validation
+    // Returns the inventory page heading for page verification.
     public async Task<string> GetPageTitleAsync()
     {
         return await PageTitle.InnerTextAsync();
     }
 
+    // Waits for the inventory to load and checks whether the product container is displayed.
     public async Task<bool> IsInventoryDisplayedAsync()
     {
         await WaitForInventoryToLoadAsync();
         return await InventoryContainer.IsVisibleAsync();
     }
 
+    // Returns the total number of product cards displayed in the inventory.
     public async Task<int> GetProductCountAsync()
     {
         await WaitForInventoryToLoadAsync();
         return await ProductItems.CountAsync();
     }
 
-    // Product details
+    // Navigates directly to the inventory URL to test direct page access and authentication redirects.
+    public async Task NavigateDirectlyToInventoryAsync()
+    {
+        await Page.GotoAsync("https://www.saucedemo.com/inventory.html");
+    }
+
+    // Collects each product's name, description, price, image URL, and image loading status.
     public async Task<IReadOnlyList<ProductDetails>> GetAllProductDetailsAsync()
     {
         await WaitForInventoryToLoadAsync();
@@ -66,14 +76,17 @@ public class InventoryPage : BasePage
         {
             var product = ProductItems.Nth(i);
 
+            // Uses CSS selectors scoped to the current product card to avoid matching another product.
             var name = product.Locator(".inventory_item_name");
             var description = product.Locator(".inventory_item_desc");
             var price = product.Locator(".inventory_item_price");
             var image = product.Locator(".inventory_item_img img");
 
             var imageSource = await image.GetAttributeAsync("src");
+
+            // Waits until the image is decoded and confirms that it loaded successfully.
             var imageLoaded = await image.EvaluateAsync<bool>(
-                "(img) => img.complete && img.naturalWidth > 0");
+                "async img => { try { await img.decode(); return img.naturalWidth > 0; } catch { return false; } }");
 
             products.Add(new ProductDetails
             {
@@ -88,7 +101,7 @@ public class InventoryPage : BasePage
         return products;
     }
 
-    // Sorting
+    // Converts readable sorting options into the values expected by the application's dropdown.
     public async Task SortProductsAsync(string sortOption)
     {
         var optionValue = sortOption switch
@@ -104,6 +117,7 @@ public class InventoryPage : BasePage
         await SortDropdown.SelectOptionAsync(optionValue);
     }
 
+    // Returns all product names in their current displayed order.
     public async Task<IReadOnlyList<string>> GetProductNamesAsync()
     {
         return await ProductItems
@@ -111,6 +125,7 @@ public class InventoryPage : BasePage
             .AllInnerTextsAsync();
     }
 
+    // Returns all displayed product prices in their current order for sorting and comparison checks.
     public async Task<IReadOnlyList<string>> GetProductPricesAsync()
     {
         return await ProductItems
@@ -118,7 +133,7 @@ public class InventoryPage : BasePage
             .AllInnerTextsAsync();
     }
 
-    // Locate product card by product name
+    // Finds a product card by matching its exact visible product name using Playwright's text locator.
     private ILocator GetProductContainer(string productName)
     {
         return ProductItems.Filter(
@@ -130,7 +145,7 @@ public class InventoryPage : BasePage
             });
     }
 
-    // Add product to cart
+    // Finds the requested product and clicks its Add to cart button by accessible role and name.
     public async Task AddProductToCartAsync(string productName)
     {
         var product = GetProductContainer(productName);
@@ -144,7 +159,7 @@ public class InventoryPage : BasePage
             }).ClickAsync();
     }
 
-    // Remove product from cart
+    // Finds the requested product and clicks its Remove button to remove it from the cart.
     public async Task RemoveProductFromCartAsync(string productName)
     {
         var product = GetProductContainer(productName);
@@ -158,7 +173,7 @@ public class InventoryPage : BasePage
             }).ClickAsync();
     }
 
-    // Cart badge
+    // Returns the cart badge count, or null when the badge is not displayed because the cart is empty.
     public async Task<string?> GetCartBadgeCountAsync()
     {
         if (!await CartBadge.IsVisibleAsync())
@@ -167,18 +182,70 @@ public class InventoryPage : BasePage
         return await CartBadge.InnerTextAsync();
     }
 
+    // Checks whether the cart badge is visible after adding a product.
     public async Task<bool> IsCartBadgeDisplayedAsync()
     {
         return await CartBadge.IsVisibleAsync();
     }
+
+    // Opens the side navigation menu and waits until its contents become visible.
+    public async Task OpenMenuAsync()
+    {
+        await MenuButton.ClickAsync();
+
+        await MenuContainer.WaitForAsync(
+            new LocatorWaitForOptions
+            {
+                State = WaitForSelectorState.Visible
+            });
+    }
+
+    // Returns the visible navigation menu options after confirming that the menu is open.
+    public async Task<IReadOnlyList<string>> GetMenuOptionsAsync()
+    {
+        await MenuContainer.WaitForAsync(
+            new LocatorWaitForOptions
+            {
+                State = WaitForSelectorState.Visible
+            });
+
+        return await MenuOptions.AllInnerTextsAsync();
+    }
+
+    // Closes the side navigation menu and waits until the menu container is hidden.
+    public async Task CloseMenuAsync()
+    {
+        await MenuCloseButton.ClickAsync();
+
+        await MenuContainer.WaitForAsync(
+            new LocatorWaitForOptions
+            {
+                State = WaitForSelectorState.Hidden
+            });
+    }
+
+    // Checks whether the side navigation menu is currently visible.
+    public async Task<bool> IsMenuDisplayedAsync()
+    {
+        return await MenuContainer.IsVisibleAsync();
+    }
 }
 
-// Product details model
+// Holds the product information collected from the inventory page for validation in test scenarios.
 public class ProductDetails
 {
+    // Stores the product's displayed name.
     public string Name { get; set; } = string.Empty;
+
+    // Stores the product's displayed description.
     public string Description { get; set; } = string.Empty;
+
+    // Stores the product's displayed price.
     public string Price { get; set; } = string.Empty;
+
+    // Stores the source URL of the product image.
     public string ImageSource { get; set; } = string.Empty;
+
+    // Indicates whether the product image has successfully loaded in the browser.
     public bool IsImageLoaded { get; set; }
 }

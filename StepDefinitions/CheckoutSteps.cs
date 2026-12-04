@@ -1,22 +1,29 @@
 
 using NUnit.Framework;
+using Reqnroll;
 using SauceDemo.Tests.Pages;
 using SauceDemo.Tests.Support;
+using System.IO;
+using System.Text;
 
 namespace SauceDemo.Tests.StepDefinitions;
 
 [Binding]
-public class CheckoutSteps
+public sealed class CheckoutSteps
 {
     private readonly PlaywrightContext _context;
+    private string? _downloadedPdfPath;
 
-    private CheckoutPage CheckoutPage =>
-        new CheckoutPage(_context.Page!);
-
+    // Receives the scenario browser context for checkout page interactions.
     public CheckoutSteps(PlaywrightContext context)
     {
         _context = context;
     }
+
+    // Creates the checkout page object using the active scenario page.
+    private CheckoutPage CheckoutPage =>
+        new(_context.Page
+            ?? throw new InvalidOperationException("Browser page has not been initialized."));
 
     [When("I proceed to checkout")]
     public async Task WhenIProceedToCheckout()
@@ -27,21 +34,13 @@ public class CheckoutSteps
     [Then("the checkout information page should be displayed")]
     public async Task ThenCheckoutInformationPageShouldBeDisplayed()
     {
-        Assert.That(
-            await CheckoutPage.IsCheckoutInformationDisplayedAsync(),
-            Is.True);
+        Assert.That(await CheckoutPage.IsCheckoutInformationDisplayedAsync(), Is.True);
     }
 
     [When("I enter checkout information {string} {string} {string}")]
-    public async Task WhenIEnterCheckoutInformation(
-        string firstName,
-        string lastName,
-        string postalCode)
+    public async Task WhenIEnterCheckoutInformation(string firstName, string lastName, string postalCode)
     {
-        await CheckoutPage.EnterCheckoutInformationAsync(
-            firstName,
-            lastName,
-            postalCode);
+        await CheckoutPage.EnterCheckoutInformationAsync(firstName, lastName, postalCode);
     }
 
     [When("I continue to the order overview")]
@@ -53,9 +52,7 @@ public class CheckoutSteps
     [Then("the order overview page should be displayed")]
     public async Task ThenOrderOverviewPageShouldBeDisplayed()
     {
-        Assert.That(
-            await CheckoutPage.IsOrderOverviewDisplayedAsync(),
-            Is.True);
+        Assert.That(await CheckoutPage.IsOrderOverviewDisplayedAsync(), Is.True);
     }
 
     [Then("the order overview should contain {string}")]
@@ -77,9 +74,42 @@ public class CheckoutSteps
     [Then("the order summary should display item total, tax and total")]
     public async Task ThenOrderSummaryShouldDisplayAllAmounts()
     {
-        Assert.That(
-            await CheckoutPage.IsOrderSummaryDisplayedAsync(),
-            Is.True);
+        Assert.That(await CheckoutPage.IsOrderSummaryDisplayedAsync(), Is.True);
+    }
+
+    [Then("the order calculations should be correct")]
+    public async Task ThenTheOrderCalculationsShouldBeCorrect()
+    {
+        var productPrices = await CheckoutPage.GetOverviewProductPricesAsync();
+        var amounts = await CheckoutPage.GetOrderAmountsAsync();
+
+        var expectedItemTotal = productPrices.Sum();
+
+        // SauceDemo calculates tax at 8% and rounds the result to two decimal places.
+        var expectedTax = Math.Round(
+            expectedItemTotal * 0.08m,
+            2,
+            MidpointRounding.AwayFromZero);
+
+        var expectedTotal = expectedItemTotal + expectedTax;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(
+                amounts.ItemTotal,
+                Is.EqualTo(expectedItemTotal),
+                "Displayed item total should equal the sum of product prices.");
+
+            Assert.That(
+                amounts.Tax,
+                Is.EqualTo(expectedTax),
+                "Displayed tax should equal 8% of the item total.");
+
+            Assert.That(
+                amounts.Total,
+                Is.EqualTo(expectedTotal),
+                "Displayed final total should equal item total plus tax.");
+        });
     }
 
     [When("I finish the checkout")]
@@ -91,9 +121,7 @@ public class CheckoutSteps
     [Then("the order confirmation should be displayed")]
     public async Task ThenOrderConfirmationShouldBeDisplayed()
     {
-        Assert.That(
-            await CheckoutPage.IsOrderConfirmationDisplayedAsync(),
-            Is.True);
+        Assert.That(await CheckoutPage.IsOrderConfirmationDisplayedAsync(), Is.True);
 
         Assert.That(
             await CheckoutPage.GetConfirmationMessageAsync(),
@@ -103,8 +131,7 @@ public class CheckoutSteps
     [Then("the checkout error message should be {string}")]
     public async Task ThenCheckoutErrorMessageShouldBe(string expectedError)
     {
-        var actualError =
-            await CheckoutPage.GetCheckoutErrorMessageAsync();
+        var actualError = await CheckoutPage.GetCheckoutErrorMessageAsync();
 
         Assert.That(actualError, Is.EqualTo(expectedError));
     }
@@ -124,9 +151,7 @@ public class CheckoutSteps
     [Then("I should be redirected to the cart page")]
     public void ThenIShouldBeRedirectedToTheCartPage()
     {
-        Assert.That(
-            CheckoutPage.GetCurrentUrl(),
-            Does.Contain("/cart.html"));
+        Assert.That(CheckoutPage.GetCurrentUrl(), Does.Contain("/cart.html"));
     }
 
     [Then("the order summary should display zero amounts")]
@@ -147,8 +172,34 @@ public class CheckoutSteps
     [Then("the finish checkout button should be enabled")]
     public async Task ThenFinishCheckoutButtonShouldBeEnabled()
     {
-        Assert.That(
-            await CheckoutPage.IsFinishButtonEnabledAsync(),
-            Is.True);
+        Assert.That(await CheckoutPage.IsFinishButtonEnabledAsync(), Is.True);
     }
+
+    [When("I download the order confirmation PDF")]
+    public async Task WhenIDownloadTheOrderConfirmationPdf()
+    {
+        // Saves the downloaded PDF in the project's Downloads folder.
+        var downloadDirectory = Path.GetFullPath(
+            Path.Combine(AppContext.BaseDirectory, "../../../Downloads"));
+
+        _downloadedPdfPath =
+            await CheckoutPage.DownloadOrderConfirmationPdfAsync(downloadDirectory);
+
+        Console.WriteLine($"PDF saved at: {_downloadedPdfPath}");
+    }
+    
+    // Verifies that the downloaded PDF exists and is not empty.
+    [Then("the order confirmation PDF should be downloaded successfully")]
+    public void ThenTheOrderConfirmationPdfShouldBeDownloadedSuccessfully()
+    {
+     
+        Assert.That(_downloadedPdfPath, Is.Not.Null.And.Not.Empty,
+            "PDF download path was not recorded.");   // Ensures the download method returned a valid file path.
+        var filePath = _downloadedPdfPath!;        // Stores the validated file path for verification.     
+        Assert.That(File.Exists(filePath), Is.True,
+            "PDF file was not found in the Downloads folder.");  // Verifies that the downloaded file exists.    
+        Assert.That(new FileInfo(filePath).Length, Is.GreaterThan(0),
+            "Downloaded PDF file is empty.");  // Verifies that the downloaded file contains data.
+    }
+
 }

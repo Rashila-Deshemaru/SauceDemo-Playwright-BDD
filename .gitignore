@@ -1,48 +1,34 @@
-# .NET build files
+
+# Build output
 bin/
 obj/
-
-# Visual Studio and VS Code
-.vs/
-.vscode/
-.idea/
-*.user
-*.suo
 
 # Test results
 TestResults/
 *.trx
-test-results/
+
+# IDE files
+.vs/
+.vscode/
+*.user
+*.suo
+
+# Generated test reports
+Reports/*.html
+reports/*.html
+
+# Downloaded test files
+Downloads/
+
+# Playwright artifacts
 playwright-report/
+test-results/
 
-# Generated reports
-Reports/*
-!Reports/.gitkeep
-
-# Logs
-*.log
-
-# Environment variables and secrets
+# Environment files and secrets
 .env
 .env.*
-*.env
-secrets.json
-appsettings.Development.json
-
-# Certificates and private keys
-*.pfx
-*.p12
-*.key
+!.env.example
 
 # Operating system files
 .DS_Store
 Thumbs.db
-desktop.ini
-
-# Temporary files
-*.tmp
-*.bak
-
-# Generated Reqnroll files
-*.feature.cs
-*.feature.ndjson
