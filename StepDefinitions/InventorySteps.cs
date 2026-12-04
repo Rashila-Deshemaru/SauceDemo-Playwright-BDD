@@ -217,6 +217,26 @@ public sealed class InventorySteps
     {
         Assert.That(await LoginPage.IsLoginFormDisplayedAsync(), Is.True);
     }
+
+    [When("I select the Spinner page")]
+    public async Task WhenISelectTheSpinnerPage()
+    {
+        await InventoryPage.SelectSpinnerPageAsync();
+    }
+
+    [Then("the page heading should be {string}")]
+    public async Task ThenThePageHeadingShouldBe(string expectedHeading)
+    {
+        var actualHeading = await InventoryPage.GetPageTitleAsync();
+
+        Assert.That(actualHeading, Is.EqualTo(expectedHeading));
+    }
+
+    [Then("the current URL should contain {string}")]
+    public void ThenTheCurrentUrlShouldContain(string expectedUrl)
+    {
+        Assert.That(InventoryPage.GetCurrentUrl(), Does.Contain(expectedUrl));
+    }
 }
 
 // Represents a product name supplied through an inventory feature data table.

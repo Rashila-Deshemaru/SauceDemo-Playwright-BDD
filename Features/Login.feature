@@ -30,3 +30,9 @@ Feature: SauceDemo Login
       | locked_out_user | secret_sauce   | Epic sadface: Sorry, this user has been locked out.                    |
       |                 | secret_sauce   | Epic sadface: Username is required                                     |
       | standard_user   |                | Epic sadface: Password is required                                     |
+
+@login @positive @regression
+Scenario: Successfully log out of the application
+    Given I am logged in as "standard_user" with password "secret_sauce"
+    When I log out of the application
+    Then the login form should be displayed

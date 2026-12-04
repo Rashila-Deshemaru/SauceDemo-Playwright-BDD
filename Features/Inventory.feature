@@ -27,6 +27,13 @@ Feature: SauceDemo Inventory
     When I close the inventory menu
     Then the inventory menu should be closed
 
+  @inventory @regression
+  Scenario: Navigate to Spinner page and verify heading and URL
+    Given I am logged in as "standard_user" with password "secret_sauce"
+    When I select the Spinner page
+    Then the page heading should be "Dynamic Catalog - Spinner"
+    And the current URL should contain "dynamic-catalog-spinner.html"
+
   # 3. Sorting
   @inventory @positive @regression
   Scenario Outline: Sort products by different criteria

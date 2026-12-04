@@ -175,11 +175,6 @@ public class CheckoutPage : BasePage
         await Page.WaitForURLAsync("**/inventory.html");
     }
 
-    // Returns the current browser URL for navigation assertions.
-    public string GetCurrentUrl()
-    {
-        return Page.Url;
-    }
 
     // Returns the displayed item subtotal after confirming that the order overview has loaded.
     public async Task<string> GetItemTotalAsync()

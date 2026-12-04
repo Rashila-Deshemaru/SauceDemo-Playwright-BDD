@@ -14,13 +14,14 @@ public class LoginPage : BasePage
     private ILocator PasswordInput => Page.GetByPlaceholder("Password");
     private ILocator LoginButton => Page.GetByRole(AriaRole.Button, new() { Name = "Login" });
     private ILocator ErrorMessage => Page.Locator("[data-test='error']");
+    private ILocator LogoutButton => Page.Locator("[data-test='logout-sidebar-link']");
 
     // Opens the SauceDemo application login page.
     public async Task NavigateAsync()
     {
         try
         {
-            await Page.GotoAsync("https://www.saucedemo.com/");
+            await Page.GotoAsync(BaseUrl);
         }
         catch (TimeoutException ex)
         {
@@ -67,5 +68,16 @@ public class LoginPage : BasePage
     public async Task<string> GetCurrentUrlAsync()
     {
         return Page.Url;
+    }
+
+    // Logs out of the application through the navigation menu.
+    public async Task LogoutAsync()
+    {
+        await Page.GetByRole(
+            AriaRole.Button, new() { Name = "Open Menu" }).ClickAsync();
+
+        await LogoutButton.ClickAsync();
+
+        await Page.WaitForURLAsync("**/");
     }
 }

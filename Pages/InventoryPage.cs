@@ -19,7 +19,8 @@ public class InventoryPage : BasePage
     private ILocator MenuContainer => Page.Locator(".bm-menu");
     private ILocator MenuCloseButton => Page.GetByRole(AriaRole.Button, new() { Name = "Close Menu" });
     private ILocator MenuOptions => Page.Locator(".bm-item-list a");
-
+    private ILocator DynamicCatalogLink =>Page.Locator("[data-test='dynamic-catalog-sidebar-link']");
+    private ILocator SpinnerLink =>Page.Locator("[data-test='dynamic-catalog-spinner-link']");
     // Waits until the inventory container and at least one product are visible before interacting with them.
     public async Task WaitForInventoryToLoadAsync()
     {
@@ -61,7 +62,17 @@ public class InventoryPage : BasePage
     // Navigates directly to the inventory URL to test direct page access and authentication redirects.
     public async Task NavigateDirectlyToInventoryAsync()
     {
-        await Page.GotoAsync("https://www.saucedemo.com/inventory.html");
+        await Page.GotoAsync($"{BaseUrl}/inventory.html");
+    }
+
+    // Opens the Dynamic Catalog menu and navigates to the Spinner page.
+    public async Task SelectSpinnerPageAsync()
+    {
+        await OpenMenuAsync();
+        await DynamicCatalogLink.ClickAsync();
+        await SpinnerLink.ClickAsync();
+
+        await Page.WaitForURLAsync("**/dynamic-catalog-spinner.html");
     }
 
     // Collects each product's name, description, price, image URL, and image loading status.
@@ -230,7 +241,6 @@ public class InventoryPage : BasePage
         return await MenuContainer.IsVisibleAsync();
     }
 }
-
 // Holds the product information collected from the inventory page for validation in test scenarios.
 public class ProductDetails
 {

@@ -76,4 +76,10 @@ public sealed class SauceDemoLoginSteps
             Does.Contain("/inventory.html"),
             "User should be redirected to the inventory page after successful login.");
     }
+
+    [When("I log out of the application")]
+    public async Task WhenILogOutOfTheApplication()
+    {
+        await LoginPage.LogoutAsync();
+    }
 }
